@@ -7,9 +7,9 @@ from loguru import logger
 
 from app.config import settings
 from app.model_registry import list_available
-from app.schemas import MarketOverviewResponse, SentimentResponse
+from app.schemas import HistoryResponse, MarketOverviewResponse, SentimentResponse
 from app.services import predict_symbol
-from utils.data_fetcher import get_latest_price
+from utils.data_fetcher import fetch_stock_data_async, get_latest_price
 from utils.sentiment_analyzer import get_sentiment_score
 
 router = APIRouter(prefix="/market", tags=["Market"])
@@ -73,6 +73,22 @@ async def live_price(symbol: str):
         loop = asyncio.get_event_loop()
         data = await loop.run_in_executor(None, get_latest_price, symbol.upper())
         return data
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/history/{symbol}", response_model=HistoryResponse)
+async def price_history(symbol: str, period: str = Query("6mo")):
+    """Historical close prices + volume for charting."""
+    try:
+        df = await fetch_stock_data_async(symbol.upper(), period=period)
+        return HistoryResponse(
+            symbol=symbol.upper(),
+            dates=[str(d.date()) for d in df.index],
+            close=[round(float(v), 2) for v in df["close"]],
+            volume=[float(v) for v in df["volume"]],
+            data_source=df.attrs.get("data_source", "yahoo"),
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 

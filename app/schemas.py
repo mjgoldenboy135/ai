@@ -25,7 +25,16 @@ class PredictionResponse(BaseModel):
     sentiment: Optional[SentimentResponse]
     signal: TradeSignalResponse
     model_version: str
+    data_source: str = Field("yahoo", description="yahoo (live) or demo (synthetic)")
     timestamp: str
+
+
+class HistoryResponse(BaseModel):
+    symbol: str
+    dates: List[str]
+    close: List[float]
+    volume: List[float]
+    data_source: str
 
 
 # ── Sentiment ────────────────────────────────────────────────

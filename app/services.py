@@ -172,6 +172,7 @@ async def predict_symbol(
         current_price=current_price,
         predicted_prices=predicted_prices,
         horizon_days=horizon_days,
+        data_source=df.attrs.get("data_source", "yahoo"),
         sentiment=sentiment_data,
         signal=TradeSignalResponse(
             signal=trade.signal,

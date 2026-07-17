@@ -1,6 +1,14 @@
-# NSE LSTM Sentiment API
+# NSE Stock Predictor — LSTM + Sentiment
 
-Real-time NSE stock prediction combining **LSTM time-series forecasting** with **social media sentiment analysis**, served via a scalable **FastAPI** backend.
+Full-stack NSE stock prediction site: **LSTM time-series forecasting** + **social media sentiment analysis**, a scalable **FastAPI** backend, and a built-in **web dashboard** (no build step, zero frontend dependencies).
+
+**Open `http://localhost:8000/` for the dashboard** — pick a symbol, click *Train model*, then *Predict*: you get an interactive price chart with the forecast overlay, a BUY/SELL/HOLD signal card with confidence, a sentiment gauge, and a market overview table. Light/dark theme included.
+
+### Data sources & demo mode
+- **Live:** Yahoo Finance (`yfinance`) for NSE symbols (`RELIANCE.NS`, `TCS.NS`, …).
+- **Demo fallback:** when Yahoo is unreachable (offline/e.g. sandboxed environments), a deterministic synthetic OHLCV feed is used instead so the whole site still works end-to-end. Every API response and the dashboard header **clearly label** which source was used (`data_source: "yahoo" | "demo"`).
+- Control via `DATA_SOURCE` env var: `auto` (default), `yahoo` (strict, no fallback), `demo`.
+- Sentiment: VADER by default; set `USE_FINBERT=1` to enable FinBERT (downloads ~400MB model on first use). Twitter/X and NewsAPI keys are optional — without them sentiment is neutral.
 
 ## Architecture
 
@@ -51,7 +59,7 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Visit **http://localhost:8000/docs** for the interactive Swagger UI.
+Visit **http://localhost:8000/** for the dashboard, or **/docs** for the Swagger UI.
 
 ### 4. Train a model
 ```bash
@@ -122,7 +130,9 @@ Push to GitHub → connect repo → use `deploy/render.yaml`.
 | `GET` | `/market/overview` | All symbols overview |
 | `GET` | `/market/sentiment/{symbol}` | Sentiment only |
 | `GET` | `/market/price/{symbol}` | Live price |
+| `GET` | `/market/history/{symbol}` | Close/volume history for charts |
 | `GET` | `/market/symbols` | Available symbols |
+| `GET` | `/` | Web dashboard |
 
 ## Model Details
 

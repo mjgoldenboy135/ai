@@ -20,17 +20,34 @@ try:
 except ImportError:
     HAS_TWEEPY = False
 
-try:
-    from transformers import pipeline as hf_pipeline
-    _finbert = hf_pipeline(
-        "text-classification",
-        model="ProsusAI/finbert",
-        truncation=True,
-        max_length=512,
-    )
-    HAS_FINBERT = True
-except Exception:
-    HAS_FINBERT = False
+import os
+
+# FinBERT is opt-in (USE_FINBERT=1): it downloads a ~400MB model on first use,
+# which is slow/impossible in offline environments. Loaded lazily, never at import.
+_USE_FINBERT = os.environ.get("USE_FINBERT", "0") == "1"
+_finbert = None
+_finbert_failed = False
+
+
+def _get_finbert():
+    global _finbert, _finbert_failed
+    if not _USE_FINBERT or _finbert_failed:
+        return None
+    if _finbert is None:
+        try:
+            from transformers import pipeline as hf_pipeline
+            _finbert = hf_pipeline(
+                "text-classification",
+                model="ProsusAI/finbert",
+                truncation=True,
+                max_length=512,
+            )
+        except Exception as e:
+            logger.warning(f"FinBERT unavailable, using VADER: {e}")
+            _finbert_failed = True
+            return None
+    return _finbert
+
 
 _vader = SentimentIntensityAnalyzer()
 
@@ -53,9 +70,10 @@ def _score_texts(texts: List[str]) -> float:
     if not cleaned:
         return 0.0
 
-    if HAS_FINBERT:
+    finbert = _get_finbert()
+    if finbert is not None:
         try:
-            results = _finbert(cleaned)
+            results = finbert(cleaned)
             scores = [_FINBERT_MAP.get(r["label"].lower(), 0.0) * r["score"] for r in results]
             return float(sum(scores) / len(scores))
         except Exception as e:

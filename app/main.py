@@ -8,7 +8,8 @@ from datetime import datetime
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
 from app.config import settings
@@ -73,9 +74,17 @@ app.include_router(training.router)
 app.include_router(market.router)
 
 
-# ── Health / root ─────────────────────────────────────────────
+# ── Dashboard (static frontend) ───────────────────────────────
+_STATIC_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static")
+if os.path.isdir(_STATIC_DIR):
+    app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
+
+
 @app.get("/", include_in_schema=False)
 async def root():
+    index = os.path.join(_STATIC_DIR, "index.html")
+    if os.path.exists(index):
+        return FileResponse(index)
     return {"message": f"Welcome to {settings.app_name}", "docs": "/docs"}
 
 
